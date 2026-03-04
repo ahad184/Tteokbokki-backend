@@ -13,13 +13,13 @@ const app = express();
 // Allow multiple origins
 const allowedOrigins = [
   process.env.FRONTEND_URL, // Local frontend
-  "https://tteokbokki-app.vercel.app/", // Deployed frontend
+  "https://tteokbokki-app.vercel.app", // Deployed frontend (no trailing slash)
 ];
 
 app.use(
   cors({
     origin: function (origin, callback) {
-      // allow requests with no origin like Postman
+      // allow requests with no origin like Postman or server-side
       if (!origin) return callback(null, true);
       if (allowedOrigins.indexOf(origin) === -1) {
         const msg = `The CORS policy for this site does not allow access from the specified Origin: ${origin}`;
@@ -31,7 +31,7 @@ app.use(
   }),
 );
 
-// Optional: debug middleware to see requests
+// Optional debug logs
 app.use((req, res, next) => {
   console.log("Request coming from:", req.headers.origin);
   console.log("Allowed origins:", allowedOrigins.join(", "));
@@ -41,7 +41,7 @@ app.use((req, res, next) => {
 // Body parser
 app.use(express.json());
 
-// ========== ROUTES ==========
+// Routes
 app.use("/api/products", productRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/wishlist", wishRoutes);
