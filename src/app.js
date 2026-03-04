@@ -8,16 +8,25 @@ const cartRoutes = require("./routes/cart.routes");
 
 const app = express();
 
-// ✅ TEMPORARY OPEN CORS (frontend deploy nahi hua)
+// ========== CORS ==========
+// Place this BEFORE all routes
 app.use(
   cors({
-    origin: true, // allow all origins
-    credentials: true, // Clerk / cookies support
+    origin: process.env.FRONTEND_URL,
+    credentials: true,
   }),
 );
 
+// Optional: debug middleware to see requests
+app.use((req, res, next) => {
+  console.log("Origin:", req.headers.origin);
+  next();
+});
+
+// Body parser
 app.use(express.json());
 
+// ========== ROUTES ==========
 app.use("/api/products", productRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/wishlist", wishRoutes);

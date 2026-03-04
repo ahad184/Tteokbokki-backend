@@ -4,8 +4,6 @@ const connectDB = require("./src/config/db");
 const app = require("./src/app");
 app.set("trust proxy", 1);
 
-const cors = require("cors");
-
 // Clerk
 const { requireAuth, clerkClient } = require("@clerk/express");
 
@@ -14,40 +12,9 @@ const User = require("./src/models/user");
 
 const PORT = process.env.PORT || 3000;
 
-// ================= CORS CONFIG =================
-const allowedOrigins = [
-  "http://localhost:5173",
-  "http://localhost:3000",
-  process.env.FRONTEND_URL, // e.g., https://tteokbokki-app.vercel.app
-];
-
-app.use(
-  cors({
-    origin: function (origin, callback) {
-      // Allow requests with no origin (like Postman) or allowed origins
-      if (!origin || allowedOrigins.includes(origin)) {
-        callback(null, true);
-      } else {
-        console.log("Blocked CORS request from:", origin);
-        callback(new Error("CORS not allowed"));
-      }
-    },
-    credentials: true,
-  }),
-);
-
-// Handle preflight requests for all routes
-app.options(
-  "*",
-  cors({
-    origin: allowedOrigins,
-    credentials: true,
-  }),
-);
-
 // ================= PUBLIC ROUTE =================
 app.get("/", (req, res) => {
-  res.send("Backend is running 🚀");
+  res.send("Backend is running");
 });
 
 // ================= PROTECTED ROUTE =================
@@ -62,11 +29,18 @@ app.get("/dashboard", requireAuth(), (req, res) => {
 app.post("/sync-user", requireAuth(), async (req, res) => {
   try {
     const clerkId = req.auth.userId;
+    if (!clerkId) return res.status(401).json({ error: "Unauthorized" });
 
     const clerkUser = await clerkClient.users.getUser(clerkId);
+    if (!clerkUser)
+      return res.status(404).json({ error: "Clerk user not found" });
 
-    const email = clerkUser.emailAddresses[0].emailAddress;
-    const name = clerkUser.firstName || "";
+    const email = clerkUser.emailAddresses?.[0]?.emailAddress;
+    if (!email) {
+      return res.status(400).json({ error: "User has no email address" });
+    }
+
+    const name = clerkUser.fullName || clerkUser.firstName || "User";
     const image = clerkUser.imageUrl || "";
 
     let user = await User.findOne({ clerkId });
@@ -78,6 +52,12 @@ app.post("/sync-user", requireAuth(), async (req, res) => {
         name,
         image,
       });
+    } else {
+      // Update existing user details if they changed
+      user.email = email;
+      user.name = name;
+      user.image = image;
+      await user.save();
     }
 
     res.json({
@@ -85,8 +65,8 @@ app.post("/sync-user", requireAuth(), async (req, res) => {
       user,
     });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: "Sync failed" });
+    console.error("Sync user error:", error);
+    res.status(500).json({ error: error.message || "Sync failed" });
   }
 });
 

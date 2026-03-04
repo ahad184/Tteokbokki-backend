@@ -1,4 +1,5 @@
 const Order = require("../models/order.models");
+const Product = require("../models/product.models");
 
 // Create Order
 exports.createOrder = async (req, res) => {
@@ -10,6 +11,13 @@ exports.createOrder = async (req, res) => {
       products,
       totalAmount,
     });
+
+    // Decrement stock for each ordered product
+    for (const item of products) {
+      await Product.findByIdAndUpdate(item.productId, {
+        $inc: { stock: -(item.quantity || 1) },
+      });
+    }
 
     res.status(201).json(order);
   } catch (error) {
