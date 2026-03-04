@@ -17,7 +17,7 @@ app.get("/", (req, res) => {
   res.send("Backend is running");
 });
 
-// ================= PROTECTED ROUTE =================
+// ================== PROTECTED ROUTE =================
 app.get("/dashboard", requireAuth(), (req, res) => {
   res.json({
     message: "Welcome to protected route ✅",
