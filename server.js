@@ -2,14 +2,48 @@ require("dotenv").config();
 
 const connectDB = require("./src/config/db");
 const app = require("./src/app");
+app.set("trust proxy", 1);
 
-// Clerk Imports — unified on @clerk/express
+const cors = require("cors");
+
+// Clerk
 const { requireAuth, clerkClient } = require("@clerk/express");
 
-// User Model
+// Model
 const User = require("./src/models/user");
 
 const PORT = process.env.PORT || 3000;
+
+// ================= CORS CONFIG =================
+const allowedOrigins = [
+  "http://localhost:5173",
+  "http://localhost:3000",
+  process.env.FRONTEND_URL, // e.g., https://tteokbokki-app.vercel.app
+];
+
+app.use(
+  cors({
+    origin: function (origin, callback) {
+      // Allow requests with no origin (like Postman) or allowed origins
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        console.log("Blocked CORS request from:", origin);
+        callback(new Error("CORS not allowed"));
+      }
+    },
+    credentials: true,
+  }),
+);
+
+// Handle preflight requests for all routes
+app.options(
+  "*",
+  cors({
+    origin: allowedOrigins,
+    credentials: true,
+  }),
+);
 
 // ================= PUBLIC ROUTE =================
 app.get("/", (req, res) => {
@@ -29,14 +63,12 @@ app.post("/sync-user", requireAuth(), async (req, res) => {
   try {
     const clerkId = req.auth.userId;
 
-    // Clerk se user data lena
     const clerkUser = await clerkClient.users.getUser(clerkId);
 
     const email = clerkUser.emailAddresses[0].emailAddress;
     const name = clerkUser.firstName || "";
     const image = clerkUser.imageUrl || "";
 
-    // Check if already exists
     let user = await User.findOne({ clerkId });
 
     if (!user) {

@@ -8,7 +8,14 @@ const cartRoutes = require("./routes/cart.routes");
 
 const app = express();
 
-app.use(cors());
+// ✅ TEMPORARY OPEN CORS (frontend deploy nahi hua)
+app.use(
+  cors({
+    origin: true, // allow all origins
+    credentials: true, // Clerk / cookies support
+  }),
+);
+
 app.use(express.json());
 
 app.use("/api/products", productRoutes);
